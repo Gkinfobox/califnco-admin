@@ -69,12 +69,12 @@ function Dashboard() {
         <button style={{ ...btn, background: "#6b7280" }} onClick={() => signOut(auth)}>Logout</button>
       </div>
       <div style={{ marginBottom: 16 }}>
-        {["orders", "dealers"].map((t) => (
+        {["orders", "dealers","service"].map((t) => (
           <button key={t} onClick={() => setTab(t)}
             style={{ ...btn, marginRight: 8, background: tab === t ? "#2563eb" : "#9ca3af", textTransform: "capitalize" }}>{t}</button>
         ))}
       </div>
-      {tab === "orders" ? <Orders /> : <Dealers />}
+     {tab === "orders" ? <Orders /> : tab === "dealers" ? <Dealers /> : <Service />}
     </div>
   );
 }
@@ -136,6 +136,38 @@ function Dealers() {
           <span style={badge(d.status)}>{(d.status || "").toUpperCase()}</span>
           {d.status !== "active" && <button style={{ ...btn, background: "#16a34a" }} onClick={() => setStatus(d.id, "active")}>Approve</button>}
           {d.status !== "rejected" && <button style={{ ...btn, background: "#dc2626" }} onClick={() => setStatus(d.id, "rejected")}>Reject</button>}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function Service() {
+  const [list, setList] = useState([]);
+  useEffect(() => {
+    return onSnapshot(collection(db, "serviceBookings"), (snap) => {
+      const l = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      l.sort((a, b) => (b.createdAt?.seconds ?? 9e9) - (a.createdAt?.seconds ?? 9e9));
+      setList(l);
+    });
+  }, []);
+  const STATUS = ["requested", "scheduled", "completed", "cancelled"];
+  return (
+    <>
+      {list.length === 0 && <p>No service requests yet.</p>}
+      {list.map((b) => (
+        <div key={b.id} style={card}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <b>{b.type}</b>
+            <span style={{ color: "#6b7280" }}>{b.userName} • {b.phone}</span>
+            <span style={{ flex: 1 }} />
+            <select value={b.status} onChange={(e) => updateDoc(doc(db, "serviceBookings", b.id), { status: e.target.value })}>
+              {STATUS.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </div>
+          <div style={{ marginTop: 8, fontSize: 13, color: "#6b7280" }}>
+            {b.date?.toDate ? b.date.toDate().toLocaleDateString("en-IN") : ""} • {b.address} {b.notes ? "• " + b.notes : ""}
+          </div>
         </div>
       ))}
     </>
